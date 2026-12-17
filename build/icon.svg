@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b323b"/>
+      <stop offset="1" stop-color="#14171b"/>
+    </linearGradient>
+    <linearGradient id="play" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4ade80"/>
+      <stop offset="1" stop-color="#16a34a"/>
+    </linearGradient>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#bg)"/>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="none" stroke="#3d4652" stroke-width="12"/>
+  <!-- deck slot -->
+  <rect x="196" y="230" width="632" height="96" rx="30" fill="#0c0e11" stroke="#3d4652" stroke-width="8"/>
+  <rect x="236" y="266" width="300" height="24" rx="12" fill="#3b82f6"/>
+  <circle cx="770" cy="278" r="18" fill="#ef4444"/>
+  <!-- play -->
+  <path d="M420 430 L420 790 Q420 822 448 806 L736 638 Q764 620 736 602 L448 414 Q420 398 420 430 Z" fill="url(#play)"/>
+  <!-- countdown ticks -->
+  <rect x="236" y="430" width="120" height="40" rx="20" fill="#e8ebef" opacity="0.9"/>
+  <rect x="236" y="510" width="96" height="40" rx="20" fill="#e8ebef" opacity="0.7"/>
+  <rect x="236" y="590" width="72" height="40" rx="20" fill="#e8ebef" opacity="0.5"/>
+  <rect x="236" y="670" width="48" height="40" rx="20" fill="#f59e0b"/>
+  <rect x="236" y="750" width="24" height="40" rx="12" fill="#ef4444"/>
+</svg>

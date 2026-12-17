@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HyperDeck Controller</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- SVG icon sprite -->
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15a1 1 0 0 0 1.52.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect fill="currentColor" x="5" y="5" width="14" height="14" rx="2"/></symbol>
+    <symbol id="i-start" viewBox="0 0 24 24"><path fill="currentColor" d="M6 5a1 1 0 0 1 1 1v12a1 1 0 1 1-2 0V6a1 1 0 0 1 1-1zm13 .6v12.8a1 1 0 0 1-1.55.83L8.5 13.2a1.4 1.4 0 0 1 0-2.4l8.95-6.03A1 1 0 0 1 19 5.6z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path fill="currentColor" d="M19.14 12.94a7.43 7.43 0 0 0 .05-.94 7.43 7.43 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54a7.03 7.03 0 0 0-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.65 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.43 7.43 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.38 1.05.7 1.63.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54a7.03 7.03 0 0 0 1.63-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6a1 1 0 0 1-1.4 1.4l-4.6-4.6A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></symbol>
+    <symbol id="i-reload" viewBox="0 0 24 24"><path fill="currentColor" d="M12 4a8 8 0 0 1 7.2 4.5V6a1 1 0 1 1 2 0v5a1 1 0 0 1-1 1h-5a1 1 0 1 1 0-2h2.6A6 6 0 1 0 18 14.3a1 1 0 1 1 1.9.6A8 8 0 1 1 12 4z"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path fill="currentColor" d="M8.6 5.6a1 1 0 0 1 1.4 0l5.7 5.7a1 1 0 0 1 0 1.4L10 18.4a1 1 0 1 1-1.4-1.4l5-5-5-5a1 1 0 0 1 0-1.4z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path fill="currentColor" d="M6.3 6.3a1 1 0 0 1 1.4 0L12 10.6l4.3-4.3a1 1 0 1 1 1.4 1.4L13.4 12l4.3 4.3a1 1 0 0 1-1.4 1.4L12 13.4l-4.3 4.3a1 1 0 0 1-1.4-1.4l4.3-4.3-4.3-4.3a1 1 0 0 1 0-1.4z"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="brand">
+      <img src="assets/icon.png" alt="" width="24" height="24">
+      <span>HyperDeck Controller</span>
+    </div>
+    <button id="connectionPill" class="pill" type="button" data-status="unconfigured">
+      <span class="pill__dot"></span>
+      <span id="connectionText">Starting…</span>
+    </button>
+    <button id="settingsButton" class="icon-button" type="button" title="Settings (Ctrl+,)" aria-label="Settings">
+      <svg><use href="#i-gear"/></svg>
+    </button>
+  </header>
+
+  <section class="transport" aria-label="Transport">
+    <div class="transport__buttons">
+      <button id="playButton" class="tbtn tbtn--play" type="button" title="Play (Space or L)">
+        <svg><use href="#i-play"/></svg><span>Play</span><kbd>Space</kbd>
+      </button>
+      <button id="stopButton" class="tbtn tbtn--stop" type="button" title="Stop (K)">
+        <svg><use href="#i-stop"/></svg><span>Stop</span><kbd>K</kbd>
+      </button>
+      <button id="startButton" class="tbtn tbtn--start" type="button" title="Go to clip start (Q)">
+        <svg><use href="#i-start"/></svg><span>Clip start</span><kbd>Q</kbd>
+      </button>
+    </div>
+
+    <div class="readouts">
+      <div class="readout readout--clip">
+        <div class="readout__label">Current clip <span id="transportStatus" class="status" data-status="none">—</span></div>
+        <div id="currentClip" class="readout__value readout__value--name">—</div>
+      </div>
+      <div class="readout">
+        <div class="readout__label">Time <span id="frameRate" class="readout__hint"></span></div>
+        <div id="timecode" class="readout__value tc">--:--:--:--</div>
+      </div>
+      <div class="readout readout--remaining">
+        <div class="readout__label">Remaining</div>
+        <div id="remaining" class="readout__value tc">--:--:--:--</div>
+      </div>
+    </div>
+    <div class="progress" aria-hidden="true"><div id="progressBar" class="progress__bar"></div></div>
+  </section>
+
+  <section class="toolbar">
+    <label class="search">
+      <svg><use href="#i-search"/></svg>
+      <input id="searchInput" type="text" placeholder="Find clip…" autocomplete="off" spellcheck="false" aria-label="Find clip">
+      <kbd class="search__hint">Ctrl+F</kbd>
+      <button id="clearSearch" class="search__clear" type="button" title="Clear (Esc)" aria-label="Clear search" hidden>
+        <svg><use href="#i-close"/></svg>
+      </button>
+    </label>
+    <span id="clipCount" class="muted"></span>
+    <div class="toolbar__spacer"></div>
+    <button id="expandAll" class="btn btn--ghost" type="button">Expand all</button>
+    <button id="collapseAll" class="btn btn--ghost" type="button">Collapse all</button>
+    <button id="reloadClips" class="btn" type="button" title="Reload clips (F5)">
+      <svg><use href="#i-reload"/></svg>Reload clips
+    </button>
+  </section>
+
+  <div id="banner" class="banner" hidden>
+    <div>
+      <strong id="bannerTitle"></strong>
+      <div id="bannerText" class="banner__text"></div>
+    </div>
+    <div class="banner__actions">
+      <button id="bannerRetry" class="btn" type="button">Retry now</button>
+      <button id="bannerSettings" class="btn btn--primary" type="button">Settings</button>
+    </div>
+  </div>
+
+  <main id="clipArea" class="clips" tabindex="-1"></main>
+
+  <footer class="footer">
+    <span id="appVersion"></span>
+    <span>Made with <span class="heart">♥</span> by <a href="https://lustredigital.co.nz" id="creditLink">Lustre Digital</a></span>
+  </footer>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <!-- Settings -->
+  <dialog id="settingsDialog" class="dialog">
+    <form id="settingsForm" method="dialog" novalidate>
+      <header class="dialog__header">
+        <h2>Settings</h2>
+        <button class="icon-button" type="button" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button>
+      </header>
+
+      <div class="dialog__body">
+        <fieldset>
+          <legend>HyperDeck</legend>
+          <div class="field-row">
+            <label class="field field--grow">
+              <span>IP address or hostname</span>
+              <input name="host" type="text" placeholder="e.g. 192.168.10.50" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="field field--port">
+              <span>Port</span>
+              <input name="port" type="number" min="1" max="65535" step="1">
+            </label>
+          </div>
+          <div class="discover">
+            <button id="discoverButton" class="btn" type="button">Find HyperDecks on the network</button>
+            <span id="discoverStatus" class="muted"></span>
+          </div>
+          <ul id="discoverResults" class="discover__results"></ul>
+          <p class="help">Make sure <em>Remote</em> control is enabled on the HyperDeck and that this computer is on the same network.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Playback</legend>
+          <div class="field-row">
+            <label class="field">
+              <span>Frame rate</span>
+              <select name="frameRate"></select>
+            </label>
+            <label class="field">
+              <span>Warn when remaining is under (seconds)</span>
+              <input name="warnSeconds" type="number" min="0" max="3600" step="1">
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Clip categories</legend>
+          <p class="help">Clips are grouped by the first category whose keyword appears anywhere in the clip name. Separate keywords with commas.</p>
+          <div class="cat-head">
+            <span>Name</span><span>Keywords</span><span>Colour</span><span></span>
+          </div>
+          <div id="categoryRows" class="cat-rows"></div>
+          <div class="cat-other">
+            <span>Everything else goes to <strong>Other</strong></span>
+            <select name="otherCategoryColor" aria-label="Other category colour"></select>
+          </div>
+          <button id="addCategory" class="btn btn--ghost" type="button">+ Add category</button>
+        </fieldset>
+
+        <p id="settingsError" class="form-error" role="alert" hidden></p>
+      </div>
+
+      <footer class="dialog__footer">
+        <button class="btn btn--ghost" type="button" data-close>Cancel</button>
+        <button class="btn btn--primary" type="submit">Save</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Keyboard shortcuts -->
+  <dialog id="shortcutsDialog" class="dialog dialog--small">
+    <header class="dialog__header">
+      <h2>Keyboard shortcuts</h2>
+      <button class="icon-button" type="button" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button>
+    </header>
+    <div class="dialog__body">
+      <table class="shortcuts">
+        <tr><td><kbd>Space</kbd> or <kbd>L</kbd></td><td>Play current clip</td></tr>
+        <tr><td><kbd>K</kbd></td><td>Stop</td></tr>
+        <tr><td><kbd>Q</kbd></td><td>Go to start of clip</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd> or <kbd>/</kbd></td><td>Find a clip</td></tr>
+        <tr><td><kbd>↑</kbd> <kbd>↓</kbd> then <kbd>Enter</kbd></td><td>Choose a search result and load it</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>Clear search</td></tr>
+        <tr><td><kbd>F5</kbd></td><td>Reload clip list</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>,</kbd></td><td>Settings</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd></td><td>Reconnect to the deck</td></tr>
+      </table>
+      <p class="help">Transport shortcuts are ignored while you are typing in a text box. On a Mac use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>.</p>
+    </div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

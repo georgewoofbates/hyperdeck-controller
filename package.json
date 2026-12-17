@@ -1,17 +1,115 @@
 {
   "name": "hyperdeck-controller",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "author": "",
+  "productName": "HyperDeck Controller",
+  "version": "2.0.0",
+  "description": "Desktop playout controller for Blackmagic HyperDeck recorders: pick clips, play/stop and see countdowns.",
+  "main": "src/main/main.js",
+  "author": "Lustre Digital",
   "license": "ISC",
+  "homepage": "https://github.com/georgewoofbates/hyperdeck-controller",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/georgewoofbates/hyperdeck-controller.git"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "mock": "node tools/mock-hyperdeck.js",
+    "test": "node --test test/*.test.js",
+    "test:e2e": "node --test e2e/*.e2e.js",
+    "lint": "eslint .",
+    "icons": "node tools/make-icons.js",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux"
+  },
   "dependencies": {
-    "express": "^4.18.2",
-    "http": "^0.0.1-security",
-    "hyperdeck-js-lib": "^1.7.0",
-    "ws": "^8.12.0"
-  }
+    "bonjour-service": "^1.4.4",
+    "electron-log": "^5.4.4"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "playwright": "^1.63.0"
+  },
+  "build": {
+    "appId": "nz.co.lustredigital.hyperdeck-controller",
+    "productName": "HyperDeck Controller",
+    "copyright": "Copyright © Lustre Digital",
+    "artifactName": "HyperDeck-Controller-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "!**/*.map"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "portable": {
+      "artifactName": "HyperDeck-Controller-${version}-portable.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "HyperDeck Controller"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.video",
+      "icon": "build/icon.png",
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "AudioVideo",
+      "icon": "build/icon.png",
+      "maintainer": "Lustre Digital",
+      "syncDesktopName": true
+    },
+    "publish": {
+      "provider": "github",
+      "releaseType": "draft"
+    }
+  },
+  "desktopName": "hyperdeck-controller.desktop"
 }
