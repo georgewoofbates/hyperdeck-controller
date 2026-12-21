@@ -125,15 +125,13 @@ test/, e2e/                tests
 
 ## Releasing a new version
 
-1. Update `"version"` in `package.json`, for example to `2.1.0`, and commit.
-2. Tag and push:
-   ```bash
-   git tag v2.1.0 && git push origin v2.1.0
-   ```
-3. GitHub Actions builds the Windows, macOS and Linux installers and attaches them to a **draft** release.
-4. Open the Releases page, check the draft, and click **Publish**.
+Releases happen automatically when the version number changes:
 
-To get installers without making a release, run the **Build installers** workflow by hand from the Actions tab and download the artifacts.
+1. Change `"version"` in `package.json`, for example to `2.1.0`, and get the change onto `master`.
+2. GitHub Actions sees a version that hasn't been released yet. It runs the tests, builds the Windows, macOS and Linux installers, attaches them to a **draft** release, and tags the commit `v2.1.0`.
+3. Open the Releases page, check the draft, and click **Publish**.
+
+Pushes to `master` that don't change the version don't build anything. If a build fails, nothing is tagged, so fix the problem and push again to retry. To get installers without making a release, run the **Release** workflow by hand from the Actions tab and download the artifacts.
 
 ## Contributing
 

@@ -1,22 +1,68 @@
-name: Build installers
+name: Release
 
-# Push a tag like v2.1.0 (matching "version" in package.json) to build
-# Windows, macOS and Linux installers and attach them to a draft GitHub
-# Release. Review the draft on the Releases page and press "Publish".
+# Releases are automatic: bump "version" in package.json and get it onto
+# master. When master has a version that has not been released yet, this
+# workflow tests and builds the Windows, macOS and Linux installers,
+# attaches them to a DRAFT GitHub Release, and tags the commit (e.g. v2.1.0).
+# Review the draft on the Releases page and press "Publish".
 #
-# You can also run this workflow by hand from the Actions tab to get the
-# installers as downloadable build artifacts without making a release.
+# Pushes to master that do not change the version do nothing here.
+# Pushing a tag by hand (v2.1.0) also builds a release for that tag.
+# Running this workflow from the Actions tab builds the installers as
+# downloadable artifacts without making a release.
 
 on:
   push:
+    branches: [master]
     tags: ['v*']
   workflow_dispatch:
+
+# One release run at a time, so two quick pushes cannot race to tag.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 permissions:
   contents: write
 
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.decide.outputs.build }}
+      publish: ${{ steps.decide.outputs.publish }}
+      tag: ${{ steps.decide.outputs.tag }}
+      create_tag: ${{ steps.decide.outputs.create_tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: decide
+        name: Decide whether to release
+        shell: bash
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "Manual run: building installers as artifacts only."
+            { echo "build=true"; echo "publish=false"; echo "create_tag=false"; } >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            if [ "$tag" != "$GITHUB_REF_NAME" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $tag."
+              exit 1
+            fi
+            echo "Tag $tag pushed: releasing it."
+            { echo "build=true"; echo "publish=true"; echo "create_tag=false"; } >> "$GITHUB_OUTPUT"
+          elif git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+            echo "$tag is already released; nothing to do. Bump the version in package.json to release."
+            { echo "build=false"; echo "publish=false"; echo "create_tag=false"; } >> "$GITHUB_OUTPUT"
+          else
+            echo "New version $tag on master: releasing it."
+            { echo "build=true"; echo "publish=true"; echo "create_tag=true"; } >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: prepare
+    if: needs.prepare.outputs.build == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -28,17 +74,6 @@ jobs:
         with:
           node-version: 22
           cache: npm
-
-      - name: Check tag matches package.json version
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: bash
-        run: |
-          pkg="v$(node -p "require('./package.json').version")"
-          if [ "$pkg" != "${GITHUB_REF_NAME}" ]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${pkg}. Update package.json and tag again."
-            exit 1
-          fi
-
       - run: npm ci
       - run: npm test
 
@@ -47,7 +82,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: npx electron-builder --publish ${{ startsWith(github.ref, 'refs/tags/v') && 'always' || 'never' }}
+        run: npx electron-builder --publish ${{ needs.prepare.outputs.publish == 'true' && 'always' || 'never' }}
 
       - uses: actions/upload-artifact@v7
         with:
@@ -58,3 +93,22 @@ jobs:
             dist/*.dmg
             dist/*.AppImage
             dist/*.deb
+
+  tag:
+    # Only once every platform built, so a failed build leaves no tag behind
+    # and the next push to master simply tries again.
+    needs: [prepare, build]
+    if: needs.prepare.outputs.create_tag == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag the release commit
+        shell: bash
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Release $TAG" "$GITHUB_SHA"
+          git push origin "$TAG"
+          echo "Tagged $GITHUB_SHA as $TAG. Publish the draft release on the Releases page." >> "$GITHUB_STEP_SUMMARY"
